@@ -1,0 +1,12 @@
+{
+  "trv_demo": {
+    "label": "Demo traveler (adult)",
+    "title": "ms",
+    "given_name": "Sample",
+    "family_name": "Traveler",
+    "gender": "f",
+    "born_on": "1990-01-01",
+    "email": "traveler@example.com",
+    "phone_number": "+12025550123"
+  }
+}
