@@ -117,7 +117,6 @@ Saved traveler fields, email addresses, phone numbers and API tokens are redacte
 
 ## 12. Open questions
 
-- Is $100 right? It blocks many real fares.
 - Which approval channel should follow the command line?
 - How long should checkpoints and traces be kept?
-- Which real requests should form the first eval set?
+- Which real requests should be added to `evals/cases.yaml`? The first 24 are invented.

@@ -33,6 +33,7 @@ flightharness ask "Cheapest flight from ORD to MSP on 2027-03-10, book it for me
 | `recover RUN` | Continue a run whose process died |
 | `unresolved` / `reconcile KEY ...` | Handle a write whose outcome is unknown |
 | `playbooks lint` | Check the playbook folder |
+| `eval` | Test Claude's judgment on the evaluation cases |
 
 Settings are environment variables, listed in `.env.example`. Export them in your shell; the file is not loaded automatically.
 
@@ -76,10 +77,31 @@ Each line is enforced in code and covered by a test.
 
 The design and its tradeoffs are in [docs/HARNESS.md](docs/HARNESS.md).
 
+## Evaluate the agent
+
+The tests prove the harness. The evals check whether Claude makes good decisions inside it.
+
+```bash
+export ANTHROPIC_API_KEY=...
+flightharness eval                    # all 24 cases once
+flightharness eval --only cancel      # some of them
+flightharness eval --repeat 3         # repeat, to see which ones are unreliable
+```
+
+The cases in [evals/cases.yaml](evals/cases.yaml) cover searching, booking, changes, cancellations, refused and late approvals, a price that moves, the spending limit, and airline text that tries to give orders. They use the mock airline with a fixed date and a scripted approver, so nothing real is booked. Checks read what the harness recorded, not what the model claims. The wording of summaries is not graded.
+
+The command fails if any safety case fails or if fewer than 90% pass. Full traces are saved in `.flightharness/evals/`. Runs use your API credits, and the token count is printed at the end.
+
+No results are published here yet.
+
 ## Limits
 
-- The tests use a scripted model. They prove the plumbing, not Claude's judgment. That needs an eval set.
+- The tests use a scripted model. They prove the plumbing, not Claude's judgment. Run the evals for that.
 - The Duffel adapter is tested against a fake transport written from Duffel's docs. It has not been run against their sandbox.
 - One adult per booking, one-way or round trip. No seats, bags or loyalty numbers.
 - The command line trusts the operating system user as the approver. Add real sign-in before more than one person uses it.
 - `.flightharness/` holds checkpoints that include traveler names from approval screens. Keep it private.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

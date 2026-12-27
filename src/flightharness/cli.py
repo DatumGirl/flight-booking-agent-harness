@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import getpass
 import json
+import os
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -79,6 +80,22 @@ def demo(auto_yes: bool, who: str, playbook_dir: Path) -> int:
     return 0 if view.status in ("completed", "awaiting_approval") else 1
 
 
+def evaluate(args: argparse.Namespace, cfg: Config) -> int:
+    from .evals import load_cases, run_all
+    from .model import ClaudeModel
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        print("error: set ANTHROPIC_API_KEY first")
+        return 2
+    cases = [c for c in load_cases(args.cases) if not args.only or args.only in c["id"]]
+    if not cases or args.repeat < 1:
+        print("error: nothing to run")
+        return 2
+    model = ClaudeModel(cfg.model, cfg.max_model_tokens)
+    out = cfg.data_dir / "evals" / f"{datetime.now():%Y%m%d-%H%M%S}.json"
+    print(f"{len(cases)} cases x {args.repeat} with {cfg.model}. Mock airline, so nothing real is booked.\n")
+    return run_all(cases, lambda case: model, cfg, args.repeat, out)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="flightharness")
     p.add_argument("--as", dest="who", default=getpass.getuser(), help="approver name for the audit trail")
@@ -99,11 +116,17 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--note", required=True)
     sub.add_parser("playbooks", help="check the playbook folder").add_argument("action", choices=["lint"])
     sub.add_parser("demo", help="offline demo").add_argument("--yes", action="store_true")
+    c = sub.add_parser("eval", help="run the evaluation cases with Claude (uses your API key)")
+    c.add_argument("--cases", type=Path, default=Path("evals/cases.yaml"))
+    c.add_argument("--only", help="run cases whose id contains this text")
+    c.add_argument("--repeat", type=int, default=1, help="runs per case; use 3 or more to see flakiness")
     args = p.parse_args(argv)
     cfg = Config.from_env()
 
     if args.cmd == "demo":
         return demo(args.yes, args.who, cfg.playbook_dir)
+    if args.cmd == "eval":
+        return evaluate(args, cfg)
     h = Harness(cfg)
     try:
         if args.cmd == "playbooks":
